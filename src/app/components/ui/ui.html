@@ -1,0 +1,28 @@
+<div class="toast-zona" aria-live="polite">
+  @for (t of ui.toasts(); track t.id) {
+    <div class="toast-card" [attr.data-tipo]="t.tipo" role="status">
+      <i class="bi {{ icono(t.tipo) }} toast-icono"></i>
+      <div class="toast-cuerpo">
+        <p class="toast-titulo">{{ t.titulo }}</p>
+        @if (t.mensaje) { <p class="toast-msg">{{ t.mensaje }}</p> }
+      </div>
+      <button class="toast-cerrar" (click)="ui.cerrar(t.id)" aria-label="Cerrar aviso"><i class="bi bi-x"></i></button>
+    </div>
+  }
+</div>
+
+@if (ui.confirmacion(); as c) {
+  <div class="modal-capa" (click)="c.resolver(false)">
+    <div class="modal-caja confirmar" role="alertdialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="cuerpo">
+        <h2 [class.text-danger]="c.peligro">{{ c.titulo }}</h2>
+        <p>{{ c.mensaje }}</p>
+      </div>
+      <footer>
+        <button class="btn btn-light" (click)="c.resolver(false)">{{ c.textoCancelar }}</button>
+        <button class="btn" [class.btn-danger]="c.peligro" [class.btn-primary]="!c.peligro"
+                (click)="c.resolver(true)">{{ c.textoConfirmar }}</button>
+      </footer>
+    </div>
+  </div>
+}

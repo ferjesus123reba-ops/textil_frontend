@@ -1,0 +1,21 @@
+.toast-zona {
+  position: fixed; top: 1rem; right: 1rem; z-index: 2000;
+  display: flex; flex-direction: column; gap: .6rem; width: min(380px, calc(100% - 2rem));
+}
+.toast-card {
+  display: flex; gap: .75rem; align-items: flex-start; background: #fff;
+  border: 1px solid var(--linea); border-left: 4px solid var(--azul);
+  border-radius: .6rem; padding: .8rem .9rem; box-shadow: 0 10px 30px rgba(15, 38, 84, .16);
+  animation: entrar .3s var(--ease) both;
+  &[data-tipo='exito'] { border-left-color: var(--verde); .toast-icono { color: var(--verde); } }
+  &[data-tipo='error'] { border-left-color: var(--rojo); .toast-icono { color: var(--rojo); } }
+  &[data-tipo='advertencia'] { border-left-color: var(--ambar); .toast-icono { color: var(--ambar); } }
+  &[data-tipo='info'] .toast-icono { color: var(--azul); }
+}
+@keyframes entrar { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.toast-icono { font-size: 1.2rem; margin-top: 1px; }
+.toast-cuerpo { flex: 1; min-width: 0; }
+.toast-titulo { margin: 0; font-weight: 700; font-size: .92rem; }
+.toast-msg { margin: .15rem 0 0; font-size: .85rem; color: var(--gris); }
+.toast-cerrar { border: 0; background: none; color: var(--gris); font-size: 1.1rem; line-height: 1; padding: 0; }
+.confirmar { max-width: 420px; h2 { font-size: 1.15rem; margin-bottom: .5rem; } p { color: var(--gris); margin: 0; } }

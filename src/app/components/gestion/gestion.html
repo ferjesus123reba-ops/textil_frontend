@@ -1,0 +1,278 @@
+<div class="page-head">
+  <div>
+    <h1>Gestión de datos</h1>
+    <p>Lo que cargues aquí es lo que el asistente usa para responder. Cada cambio publica una versión nueva con su fecha, y el asistente siempre cita la vigente.</p>
+  </div>
+  <div class="busqueda"><i class="bi bi-search"></i>
+    <input class="form-control" placeholder="Filtrar" [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" aria-label="Filtrar lista">
+  </div>
+</div>
+
+<ul class="nav nav-pills pestanas" role="tablist">
+  <li class="nav-item"><button class="nav-link" [class.active]="pestana() === 'procedimientos'" (click)="cambiar('procedimientos')"><i class="bi bi-journal-text"></i> Procedimientos</button></li>
+  <li class="nav-item"><button class="nav-link" [class.active]="pestana() === 'pedidos'" (click)="cambiar('pedidos')"><i class="bi bi-box-seam"></i> Pedidos y etapas</button></li>
+  <li class="nav-item"><button class="nav-link" [class.active]="pestana() === 'matriz'" (click)="cambiar('matriz')"><i class="bi bi-diagram-3"></i> Matriz de responsables</button></li>
+</ul>
+
+@if (error()) {
+  <div class="alert alert-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle"></i>{{ error() }}
+    <button class="btn btn-sm btn-outline-danger ms-auto" (click)="cargar()">Reintentar</button></div>
+}
+
+<div class="md">
+  <!-- ===================== LISTA ===================== -->
+  <div class="panel panel-flush lista">
+    @if (cargando()) {
+      <div class="cargando"><span class="spinner-border spinner-border-sm"></span> Cargando…</div>
+    } @else {
+      @switch (pestana()) {
+        @case ('procedimientos') {
+          <table class="tabla mb-0">
+            <thead><tr><th>Código</th><th>Título</th><th>Versión</th><th>Acceso</th></tr></thead>
+            <tbody>
+              @for (p of procsFiltrados(); track p.id) {
+                <tr (click)="editarProc(p)" [class.sel]="procSel()?.id === p.id" tabindex="0" (keydown.enter)="editarProc(p)">
+                  <td class="codigo">{{ p.codigo }}</td><td>{{ p.titulo }}<div class="sub">{{ p.proceso }}</div></td>
+                  <td>v{{ p.fuente.version }}<div class="sub">{{ p.fuente.fechaVigencia | date: 'dd/MM/yyyy' }}</div></td>
+                  <td><span class="badge text-bg-light">N{{ p.nivelAcceso }}</span></td>
+                </tr>
+              } @empty { <tr><td colspan="4" class="vacio">Aún no hay procedimientos. Crea el primero con el formulario.</td></tr> }
+            </tbody>
+          </table>
+        }
+        @case ('pedidos') {
+          <table class="tabla mb-0">
+            <thead><tr><th>Código</th><th>Producto</th><th>Entrega</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (p of pedidosFiltrados(); track p.codigo) {
+                <tr (click)="editarPed(p)" [class.sel]="pedSel()?.codigo === p.codigo" tabindex="0" (keydown.enter)="editarPed(p)">
+                  <td class="codigo">{{ p.codigo }}</td><td>{{ p.producto }}<div class="sub">{{ p.etapaActual }} · {{ p.avancePct }}%</div></td>
+                  <td>{{ p.fechaEntrega | date: 'dd/MM' }}</td>
+                  <td><span class="estado" [attr.data-estado]="p.estado">{{ p.estado.replace('_', ' ') }}</span></td>
+                </tr>
+              } @empty { <tr><td colspan="4" class="vacio">Aún no hay pedidos. Registra el primero con el formulario.</td></tr> }
+            </tbody>
+          </table>
+        }
+        @case ('matriz') {
+          <table class="tabla mb-0">
+            <thead><tr><th>Incidencia</th><th>Responsable</th><th>Criticidad</th></tr></thead>
+            <tbody>
+              @for (m of matrizFiltrada(); track m.id) {
+                <tr (click)="editarMat(m)" [class.sel]="matSel()?.id === m.id" tabindex="0" (keydown.enter)="editarMat(m)">
+                  <td>{{ m.tipoIncidencia }}<div class="sub">{{ m.proceso }}</div></td>
+                  <td>{{ m.rolResponsable }}<div class="sub">Escala a {{ m.rolEscalamiento }}</div></td>
+                  <td><span class="crit" [attr.data-c]="m.criticidad">{{ m.criticidad }}</span></td>
+                </tr>
+              } @empty { <tr><td colspan="3" class="vacio">Aún no hay incidencias registradas.</td></tr> }
+            </tbody>
+          </table>
+        }
+      }
+    }
+  </div>
+
+  <!-- ===================== FORMULARIOS ===================== -->
+  <div class="panel formulario">
+    @switch (pestana()) {
+      @case ('procedimientos') {
+        <form #fp="ngForm" (ngSubmit)="guardarProc(fp)" novalidate>
+          <div class="form-head">
+            <h2>{{ procSel() ? 'Editar ' + procSel()!.codigo : 'Nuevo procedimiento' }}</h2>
+            @if (procSel(); as p) { <span class="version">Vigente: v{{ p.fuente.version }} → al guardar se publica la siguiente</span> }
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" (click)="nuevoProc(fp)"><i class="bi bi-plus-lg"></i> Nuevo</button>
+          </div>
+          <div class="row g-2">
+            <div class="col-sm-4">
+              <label class="form-label" for="pcod">Código</label>
+              <input id="pcod" name="codigo" class="form-control" [(ngModel)]="procForm.codigo" required pattern="PRO-[A-Z]{3}-\d{2}" placeholder="PRO-TEJ-03"
+                     [readonly]="!!procSel()" #c="ngModel" [class.is-invalid]="c.invalid && c.touched" (input)="procForm.codigo = procForm.codigo.toUpperCase()">
+              <div class="invalid-feedback">Formato PRO-ABC-01</div>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="ptit">Título</label>
+              <input id="ptit" name="titulo" class="form-control" [(ngModel)]="procForm.titulo" required maxlength="150" #t="ngModel" [class.is-invalid]="t.invalid && t.touched">
+              <div class="invalid-feedback">Ingresa el título</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="ppro">Proceso</label>
+              <select id="ppro" name="proceso" class="form-select" [(ngModel)]="procForm.proceso" required #pr="ngModel" [class.is-invalid]="pr.invalid && pr.touched">
+                <option value="" disabled>Elige…</option>
+                @for (p of procesos; track p) { <option [value]="p">{{ p }}</option> }
+              </select>
+              <div class="invalid-feedback">Elige el proceso</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="pniv">Quién puede verlo</label>
+              <select id="pniv" name="nivelAcceso" class="form-select" [(ngModel)]="procForm.nivelAcceso" required>
+                @for (n of nivelesPermitidos(); track n.valor) { <option [ngValue]="n.valor">{{ n.texto }}</option> }
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="pres">Resumen</label>
+              <textarea id="pres" name="resumen" class="form-control" rows="2" [(ngModel)]="procForm.resumen" required maxlength="1000" #r="ngModel" [class.is-invalid]="r.invalid && r.touched"></textarea>
+              <div class="invalid-feedback">Ingresa un resumen</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="ppas">Pasos <span class="ayuda">(uno por línea)</span></label>
+              <textarea id="ppas" name="pasos" class="form-control" rows="5" [(ngModel)]="procForm.pasos" required maxlength="3000" #ps="ngModel" [class.is-invalid]="ps.invalid && ps.touched"></textarea>
+              <div class="invalid-feedback">Ingresa al menos un paso</div>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="pcla">Palabras clave <span class="ayuda">(cómo lo preguntaría un operario)</span></label>
+              <input id="pcla" name="palabrasClave" class="form-control" [(ngModel)]="procForm.palabrasClave" required maxlength="500" #k="ngModel" [class.is-invalid]="k.invalid && k.touched">
+              <div class="invalid-feedback">Ingresa palabras clave</div>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label" for="pfec">Vigente desde</label>
+              <input id="pfec" name="fechaVigencia" type="date" class="form-control" [(ngModel)]="procForm.fechaVigencia" required
+                     [min]="procSel()?.fuente?.fechaVigencia ?? ''" #fv="ngModel" [class.is-invalid]="fv.invalid && fv.touched">
+              <div class="invalid-feedback">Indica la fecha</div>
+            </div>
+          </div>
+          <div class="acciones">
+            @if (procSel()) { <button type="button" class="btn btn-outline-danger" (click)="eliminarProc(fp)"><i class="bi bi-trash"></i> Eliminar</button> }
+            <button class="btn btn-primary ms-auto" [disabled]="guardando()">
+              @if (guardando()) { <span class="spinner-border spinner-border-sm"></span> } {{ procSel() ? 'Publicar nueva versión' : 'Crear procedimiento' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @case ('pedidos') {
+        <form #fd="ngForm" (ngSubmit)="guardarPed(fd)" novalidate>
+          <div class="form-head">
+            <h2>{{ pedSel() ? 'Pedido ' + pedSel()!.codigo : 'Nuevo pedido' }}</h2>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" (click)="nuevoPed(fd)"><i class="bi bi-plus-lg"></i> Nuevo</button>
+          </div>
+          <div class="row g-2">
+            <div class="col-sm-5">
+              <label class="form-label" for="dcod">Código</label>
+              <input id="dcod" name="codigo" class="form-control" [(ngModel)]="pedForm.codigo" required pattern="PED-\d{4}-\d{4}" placeholder="PED-2026-0016"
+                     [readonly]="!!pedSel()" #c="ngModel" [class.is-invalid]="c.invalid && c.touched" (input)="pedForm.codigo = pedForm.codigo.toUpperCase()">
+              <div class="invalid-feedback">Formato PED-2026-0001</div>
+            </div>
+            <div class="col-sm-7">
+              <label class="form-label" for="dcli">Cliente</label>
+              <input id="dcli" name="cliente" class="form-control" [(ngModel)]="pedForm.cliente" required maxlength="80" #cl="ngModel" [class.is-invalid]="cl.invalid && cl.touched">
+              <div class="invalid-feedback">Ingresa el cliente</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="dpro">Producto</label>
+              <input id="dpro" name="producto" class="form-control" [(ngModel)]="pedForm.producto" required maxlength="120" #pr="ngModel" [class.is-invalid]="pr.invalid && pr.touched">
+              <div class="invalid-feedback">Ingresa el producto</div>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label" for="dcan">Cantidad</label>
+              <input id="dcan" name="cantidad" type="number" min="1" class="form-control" [(ngModel)]="pedForm.cantidad" required #ca="ngModel" [class.is-invalid]="(ca.invalid || (pedForm.cantidad ?? 0) < 1) && ca.touched">
+              <div class="invalid-feedback">Mayor a 0</div>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label" for="dmon">Monto USD</label>
+              <input id="dmon" name="montoUsd" type="number" min="0" step="0.01" class="form-control" [(ngModel)]="pedForm.montoUsd">
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label" for="dfec">Entrega</label>
+              <input id="dfec" name="fechaEntrega" type="date" class="form-control" [(ngModel)]="pedForm.fechaEntrega" required #fe="ngModel" [class.is-invalid]="fe.invalid && fe.touched">
+              <div class="invalid-feedback">Indica la fecha</div>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="dubi">Ubicación</label>
+              <input id="dubi" name="ubicacion" class="form-control" [(ngModel)]="pedForm.ubicacion" maxlength="80" placeholder="Planta 1 - Tejeduría circular 3">
+            </div>
+            <div class="col-sm-4 d-flex align-items-end">
+              <div class="form-check mb-2">
+                <input id="dret" name="retrasado" type="checkbox" class="form-check-input" [(ngModel)]="pedForm.retrasado">
+                <label class="form-check-label" for="dret">Marcar retrasado</label>
+              </div>
+            </div>
+          </div>
+          <div class="acciones">
+            @if (pedSel()) { <button type="button" class="btn btn-outline-danger" (click)="eliminarPed(fd)"><i class="bi bi-trash"></i> Eliminar</button> }
+            <button class="btn btn-primary ms-auto" [disabled]="guardando()">
+              @if (guardando()) { <span class="spinner-border spinner-border-sm"></span> } {{ pedSel() ? 'Guardar datos' : 'Registrar pedido' }}
+            </button>
+          </div>
+        </form>
+
+        @if (pedSel(); as p) {
+          <div class="etapas">
+            <h3>Avance por etapa <span class="ayuda">las etapas avanzan en orden</span></h3>
+            <input class="form-control form-control-sm mb-2" placeholder="Nueva ubicación (opcional)" [(ngModel)]="ubicacionEtapa" name="ubicacionEtapa" maxlength="80" aria-label="Nueva ubicación">
+            @for (e of p.etapas; track e.orden) {
+              <div class="etapa" [attr.data-estado]="e.estado">
+                <span class="nombre">{{ e.orden }}. {{ e.etapa }}</span>
+                <input type="range" min="0" max="100" step="5" [(ngModel)]="avances[e.orden]" [name]="'av' + e.orden" [attr.aria-label]="'Avance de ' + e.etapa">
+                <span class="pct">{{ avances[e.orden] }}%</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="guardando() || avances[e.orden] === e.avancePct" (click)="guardarEtapa(e.orden)">Guardar</button>
+              </div>
+            }
+            <p class="resumen-pedido">Estado: <strong>{{ p.estado.replace('_', ' ') }}</strong> · etapa actual: <strong>{{ p.etapaActual }}</strong> · avance total: <strong>{{ p.avancePct }}%</strong></p>
+          </div>
+        }
+      }
+
+      @case ('matriz') {
+        <form #fm="ngForm" (ngSubmit)="guardarMat(fm)" novalidate>
+          <div class="form-head">
+            <h2>{{ matSel() ? 'Editar responsable' : 'Nueva incidencia' }}</h2>
+            @if (matSel(); as m) { <span class="version">v{{ m.fuente.version }}</span> }
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" (click)="nuevaMat(fm)"><i class="bi bi-plus-lg"></i> Nueva</button>
+          </div>
+          <div class="row g-2">
+            <div class="col-sm-7">
+              <label class="form-label" for="mtip">Tipo de incidencia</label>
+              <input id="mtip" name="tipoIncidencia" class="form-control" [(ngModel)]="matForm.tipoIncidencia" required maxlength="100" #ti="ngModel" [class.is-invalid]="ti.invalid && ti.touched">
+              <div class="invalid-feedback">Ingresa la incidencia</div>
+            </div>
+            <div class="col-sm-5">
+              <label class="form-label" for="mpro">Proceso</label>
+              <select id="mpro" name="proceso" class="form-select" [(ngModel)]="matForm.proceso" required #pr="ngModel" [class.is-invalid]="pr.invalid && pr.touched">
+                <option value="" disabled>Elige…</option>
+                @for (p of procesos; track p) { <option [value]="p">{{ p }}</option> }
+              </select>
+              <div class="invalid-feedback">Elige el proceso</div>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="mcla">Palabras clave</label>
+              <input id="mcla" name="palabrasClave" class="form-control" [(ngModel)]="matForm.palabrasClave" required maxlength="500" #k="ngModel" [class.is-invalid]="k.invalid && k.touched">
+              <div class="invalid-feedback">Ingresa palabras clave</div>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label" for="mcri">Criticidad</label>
+              <select id="mcri" name="criticidad" class="form-select" [(ngModel)]="matForm.criticidad" required>
+                <option value="BAJA">Baja</option><option value="MEDIA">Media</option><option value="ALTA">Alta</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="mres">Rol responsable</label>
+              <input id="mres" name="rolResponsable" class="form-control" [(ngModel)]="matForm.rolResponsable" required maxlength="80" #rr="ngModel" [class.is-invalid]="rr.invalid && rr.touched">
+              <div class="invalid-feedback">Ingresa el responsable</div>
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label" for="mesc">Escala a</label>
+              <input id="mesc" name="rolEscalamiento" class="form-control" [(ngModel)]="matForm.rolEscalamiento" required maxlength="80" #re="ngModel" [class.is-invalid]="re.invalid && re.touched">
+              <div class="invalid-feedback">Ingresa a quién se escala</div>
+            </div>
+            <div class="col-sm-4">
+              <label class="form-label" for="mcon">Contacto</label>
+              <input id="mcon" name="contacto" class="form-control" [(ngModel)]="matForm.contacto" required maxlength="80" placeholder="Anexo 214" #co="ngModel" [class.is-invalid]="co.invalid && co.touched">
+              <div class="invalid-feedback">Ingresa el contacto</div>
+            </div>
+            <div class="col-sm-8">
+              <label class="form-label" for="macc">Acción inmediata</label>
+              <input id="macc" name="accionInmediata" class="form-control" [(ngModel)]="matForm.accionInmediata" required maxlength="300" #ac="ngModel" [class.is-invalid]="ac.invalid && ac.touched">
+              <div class="invalid-feedback">Indica qué hacer primero</div>
+            </div>
+          </div>
+          <div class="acciones">
+            @if (matSel()) { <button type="button" class="btn btn-outline-danger" (click)="eliminarMat(fm)"><i class="bi bi-trash"></i> Eliminar</button> }
+            <button class="btn btn-primary ms-auto" [disabled]="guardando()">
+              @if (guardando()) { <span class="spinner-border spinner-border-sm"></span> } {{ matSel() ? 'Guardar cambios' : 'Registrar' }}
+            </button>
+          </div>
+        </form>
+      }
+    }
+  </div>
+</div>

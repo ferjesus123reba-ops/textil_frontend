@@ -1,0 +1,39 @@
+<div class="marco" [class.menu-abierto]="menuAbierto()">
+  <aside class="lateral">
+    <a class="marca" routerLink="/app/tablero">
+      <span class="logo"><i class="bi bi-chat-square-text"></i></span>
+      <span><strong>Textil del Valle</strong><small>Asistente de planta</small></span>
+    </a>
+    <nav aria-label="Menú principal">
+      @for (item of menu(); track item.ruta) {
+        <a [routerLink]="item.ruta" routerLinkActive="activo"><i class="bi {{ item.icono }}"></i>{{ item.texto }}@if (item.aviso) {<span class="aviso" [attr.aria-label]="item.aviso + ' respuestas nuevas'">{{ item.aviso }}</span>}</a>
+      }
+    </nav>
+    <div class="cuenta">
+      <span class="avatar">{{ iniciales() }}</span>
+      <span class="datos">
+        <strong>{{ auth.usuario()?.nombreCompleto }}</strong>
+        <small>{{ auth.usuario()?.rolNombre }} · {{ auth.usuario()?.area }}</small>
+      </span>
+      <button class="btn-salir" (click)="salir()" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button>
+    </div>
+  </aside>
+
+  <div class="velo" (click)="menuAbierto.set(false)"></div>
+
+  <div class="principal">
+    <header class="barra-superior">
+      <button class="btn btn-light btn-sm btn-menu" (click)="menuAbierto.set(!menuAbierto())" aria-label="Abrir menú" [attr.aria-expanded]="menuAbierto()">
+        <i class="bi bi-list"></i> Menú
+      </button>
+      <nav class="atajos d-none d-md-flex" aria-label="Accesos rápidos">
+        @for (item of menu(); track item.ruta) {
+          <a [routerLink]="item.ruta" routerLinkActive="activo"><i class="bi {{ item.icono }}"></i>{{ item.texto }}@if (item.aviso) {<span class="aviso" [attr.aria-label]="item.aviso + ' respuestas nuevas'">{{ item.aviso }}</span>}</a>
+        }
+      </nav>
+      <span class="chip-info" title="Nivel en la pirámide de acceso"><i class="bi bi-triangle"></i>Nivel {{ auth.nivel() }} · {{ auth.usuario()?.rolNombre }}</span>
+      <span class="chip-info alerta" title="Sin conexión a sistemas reales"><i class="bi bi-database"></i><span class="txt">Datos simulados</span></span>
+    </header>
+    <main class="contenido"><router-outlet /></main>
+  </div>
+</div>

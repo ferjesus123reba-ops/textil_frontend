@@ -1,0 +1,145 @@
+<div class="chat">
+  @if (!compacto()) {
+  <div class="chat-cab">
+    <div>
+      <h1>Asistente de planta</h1>
+      <p>Pregunta por un procedimiento, el avance de un pedido o quién atiende una incidencia. Si no tengo información confiable, te lo digo y derivo tu consulta.</p>
+    </div>
+    @if (mensajes().length) {
+      <button class="btn btn-light btn-sm btn-icon" (click)="limpiar()"><i class="bi bi-trash3"></i>Limpiar</button>
+    }
+  </div>
+  }
+
+  <div class="mensajes" #lista aria-live="polite">
+    @if (!mensajes().length) {
+      <div class="bienvenida">
+        <span class="icono"><i class="bi bi-chat-square-text"></i></span>
+        <h2>Hola, {{ auth.usuario()?.nombreCompleto?.split(' ')?.[0] }}</h2>
+        <p>Prueba con una de estas consultas:</p>
+        <div class="sugerencias">
+          @for (s of sugerencias; track s.texto) {
+            <button type="button" (click)="enviar(s.texto)"><i class="bi {{ s.icono }}"></i>{{ s.texto }}</button>
+          }
+        </div>
+      </div>
+    }
+
+    @for (m of mensajes(); track $index) {
+      @if (m.de === 'usuario') {
+        <div class="burbuja usuario"><p>{{ m.texto }}</p></div>
+      } @else if (m.aviso; as d) {
+        <div class="burbuja asistente" data-tipo="RESPUESTA_RESPONSABLE">
+          <div class="cuerpo">
+            <span class="etiqueta verde"><i class="bi bi-person-check"></i>Respuesta a tu consulta derivada · caso #{{ d.id }}</span>
+            <p class="consulta-origen">“{{ d.consulta }}”</p>
+            <div class="humana"><i class="bi bi-chat-left-quote"></i>
+              <div><p>{{ d.comentario }}</p><small>{{ d.atendidoPor }} · {{ d.rolDestino }} · {{ d.atendidoEn | date: 'dd/MM HH:mm' }}</small></div>
+            </div>
+          </div>
+        </div>
+      } @else {
+        @let r = m.respuesta;
+        <div class="burbuja asistente" [attr.data-tipo]="r?.tipo ?? 'ERROR'">
+          <div class="cuerpo">
+            @switch (r?.tipo) {
+              @case ('SIN_RESPUESTA') { <span class="etiqueta ambar"><i class="bi bi-question-diamond"></i>Sin información suficiente</span> }
+              @case ('CRITICA') { <span class="etiqueta rojo"><i class="bi bi-shield-exclamation"></i>Decisión crítica · requiere a una persona</span> }
+              @case ('RESPONSABLE') { <span class="etiqueta azul"><i class="bi bi-person-badge"></i>Responsable según matriz</span> }
+              @case ('PROCEDIMIENTO') { <span class="etiqueta verde"><i class="bi bi-journal-check"></i>Procedimiento</span> }
+              @case ('RESPUESTA_RESPONSABLE') { <span class="etiqueta verde"><i class="bi bi-person-check"></i>Respuesta de un responsable</span> }
+              @case ('TARJETA') { <span class="etiqueta verde"><i class="bi bi-bullseye"></i>Tarjeta del tablero</span> }
+              @case ('PEDIDO') { <span class="etiqueta verde"><i class="bi bi-box-seam"></i>Pedido</span> }
+            }
+            <p [class.text-danger]="m.error">{{ m.texto }}</p>
+            @if (m.error && m.pregunta) {
+              <button type="button" class="btn btn-sm btn-outline-danger reintentar" (click)="reintentar(m)" [disabled]="enviando()"><i class="bi bi-arrow-clockwise"></i> Reintentar</button>
+            }
+
+            @if (r?.procedimiento; as p) {
+              <div class="tarjeta">
+                <div class="tarjeta-cab"><span class="codigo">{{ p.codigo }}</span> {{ p.titulo }} <small>· {{ p.proceso }}</small></div>
+                <p class="resumen">{{ p.resumen }}</p>
+                <ol class="pasos">@for (paso of p.pasos; track $index) { <li>{{ paso }}</li> }</ol>
+              </div>
+            }
+            @if (r?.burbuja; as b) {
+              <div class="tarjeta">
+                <div class="tarjeta-cab"><span class="punto-color" [style.background]="b.color"></span> {{ b.titulo }} <small>· {{ b.autor }}</small></div>
+                @if (b.descripcion) { <p class="resumen pb-2">{{ b.descripcion }}</p> }
+                <p class="resumen pb-2">@for (e of b.etiquetas; track e) { <span class="chip-etq">#{{ e }}</span> }
+                  @if (b.fechaEntrega) { <span class="ms-1"><i class="bi bi-calendar-event"></i> entrega {{ b.fechaEntrega }}</span> }</p>
+              </div>
+            }
+            @if (r?.pedido; as p) {
+              <div class="tarjeta"><app-pedido-detalle [pedido]="p" /></div>
+            }
+            @if (r?.responsable; as x) {
+              <div class="tarjeta responsable">
+                <div class="fila"><span class="rotulo">Incidencia</span><strong>{{ x.tipoIncidencia }}</strong>
+                  <span class="crit" [attr.data-c]="x.criticidad">Criticidad {{ criticidad[x.criticidad] }}</span></div>
+                <div class="fila"><span class="rotulo">Responsable</span><strong class="grande">{{ x.rolResponsable }}</strong></div>
+                <div class="fila"><span class="rotulo">Escalamiento</span><span>{{ x.rolEscalamiento }}</span></div>
+                <div class="fila"><span class="rotulo">Contacto</span><span><i class="bi bi-telephone"></i> {{ x.contacto }}</span></div>
+                <div class="accion"><i class="bi bi-lightning-charge-fill"></i> {{ x.accionInmediata }}</div>
+              </div>
+            }
+            @if (r?.derivacion; as d) {
+              @if (r!.tipo !== 'RESPUESTA_RESPONSABLE') {
+                <div class="derivado" [class.critica]="d.critica" [class.atendido]="m.humana">
+                  <i class="bi" [class.bi-send-check]="!d.critica" [class.bi-shield-lock]="d.critica"></i>
+                  <div>
+                    <strong>Derivado a {{ d.rolDestino }}</strong> · caso #{{ d.id }}
+                    <small>{{ d.motivo }}. Estado: {{ m.humana ? 'atendida' : 'pendiente de atención humana' }}.</small>
+                  </div>
+                </div>
+              }
+              @if (m.humana; as h) {
+                <div class="humana nueva"><i class="bi bi-chat-left-quote"></i>
+                  <div><span class="etiqueta verde"><i class="bi bi-person-check"></i>Respondió {{ h.atendidoPor }}</span>
+                    <p>{{ h.comentario }}</p><small>{{ h.rolDestino }} · {{ h.atendidoEn | date: 'dd/MM HH:mm' }}</small></div>
+                </div>
+              }
+            }
+            @if (r?.alternativas?.length) {
+              <p class="alternativas">¿Buscabas otro?
+                @for (a of r!.alternativas; track a.codigo) {
+                  <button type="button" (click)="enviar(a.titulo)">{{ a.codigo }} · {{ a.titulo }}</button>
+                }
+              </p>
+            }
+          </div>
+          @if (r?.fuente; as f) { <app-fuente-badge [fuente]="f" [confianza]="r!.confianza" /> }
+          @if (r && r.tipo !== 'SALUDO') {
+            <div class="feedback" role="group" aria-label="¿Te sirvió esta respuesta?">
+              @if (m.valoracion) {
+                <span class="gracias">{{ m.valoracion === 1 ? '👍 Marcada como útil' : '👎 Gracias, la revisaremos' }}</span>
+              } @else {
+                <span>¿Te sirvió?</span>
+                <button type="button" (click)="valorar(m, true)" title="Útil" aria-label="Respuesta útil"><i class="bi bi-hand-thumbs-up"></i></button>
+                <button type="button" (click)="valorar(m, false)" title="No útil" aria-label="Respuesta no útil"><i class="bi bi-hand-thumbs-down"></i></button>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+    @if (enviando()) {
+      <div class="burbuja asistente escribiendo"><span></span><span></span><span></span></div>
+    }
+  </div>
+
+  @if (mensajes().length && !enviando()) {
+    <div class="rapidas" aria-label="Consultas rápidas">
+      @for (s of sugerencias; track s.texto) {
+        <button type="button" (click)="enviar(s.texto)" [title]="s.texto"><i class="bi {{ s.icono }}"></i>{{ s.texto }}</button>
+      }
+    </div>
+  }
+  <form class="entrada" (ngSubmit)="enviar()">
+    <textarea class="form-control" name="texto" [(ngModel)]="texto" rows="1" [maxlength]="MAX" (keydown)="teclado($event)"
+              placeholder="Escribe tu consulta… (ej. avance del PED-2026-0004)" aria-label="Consulta"></textarea>
+    <button class="btn btn-primary" type="submit" [disabled]="!texto.trim() || enviando()" aria-label="Enviar"><i class="bi bi-send-fill"></i></button>
+    <small class="contador" [class.text-danger]="texto.length >= MAX">{{ texto.length }}/{{ MAX }}</small>
+  </form>
+</div>

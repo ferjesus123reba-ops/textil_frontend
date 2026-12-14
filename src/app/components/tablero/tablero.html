@@ -1,0 +1,145 @@
+<div class="principal-tablero">
+  <section class="zona-tablero">
+    <div class="barra">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <h1>Tablero</h1>
+        @if (tableros().length > 1) {
+          <select class="form-select form-select-sm selector" [ngModel]="tablero()?.usuarioId" (ngModelChange)="cambiarTablero($event)" aria-label="Elegir tablero">
+            @for (t of tableros(); track t.id) {
+              <option [ngValue]="t.id">{{ t.id === auth.usuario()?.id ? 'Mi tablero' : t.nombreCompleto + ' · ' + t.rolNombre }} ({{ t.burbujas }})</option>
+            }
+          </select>
+        }
+        @if (tablero() && !editable()) { <span class="badge text-bg-light"><i class="bi bi-eye"></i> Solo lectura · nivel {{ tablero()!.nivel }}</span> }
+      </div>
+      @if (editable()) {
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-icon" [class.btn-warning]="conectando()" [class.btn-light]="!conectando()" (click)="alternarConexion()">
+            <i class="bi bi-share"></i>{{ conectando() ? 'Terminar' : 'Conectar' }}
+          </button>
+          <button class="btn btn-primary btn-sm btn-icon" (click)="nueva()"><i class="bi bi-plus-circle"></i>Nueva burbuja</button>
+        </div>
+      }
+    </div>
+    @if (conectando()) {
+      <div class="aviso-conexion"><i class="bi bi-info-circle"></i> {{ origen() ? 'Ahora toca la burbuja destino.' : 'Toca la burbuja de origen.' }} Toca una línea para quitarla.</div>
+    }
+
+    <div class="lienzo-scroll">
+      <div class="lienzo" (pointermove)="mover($event)">
+        <svg class="lineas" width="2000" height="1400" aria-hidden="true">
+          @for (l of lineas(); track l.id) {
+            <line [attr.x1]="l.x1" [attr.y1]="l.y1" [attr.x2]="l.x2" [attr.y2]="l.y2" class="linea" />
+            <line [attr.x1]="l.x1" [attr.y1]="l.y1" [attr.x2]="l.x2" [attr.y2]="l.y2" class="linea-click" (click)="quitarConexion(l.id)" />
+          }
+        </svg>
+        @for (b of tablero()?.burbujas ?? []; track b.id) {
+          <button class="burbuja" [style.left.px]="b.posX" [style.top.px]="b.posY" [style.width.px]="TAM" [style.height.px]="TAM"
+                  [style.--c]="b.color" [class.origen]="origen() === b.id" [class.editable]="editable()"
+                  (pointerdown)="presionar($event, b)" (pointerup)="soltar(b)" (click)="clic(b)"
+                  [attr.aria-label]="'Abrir tarjeta ' + b.titulo">
+            <span class="titulo">{{ b.titulo }}</span>
+            <span class="iconos">
+              @if (b.adjuntos.length) { <span><i class="bi bi-paperclip"></i>{{ b.adjuntos.length }}</span> }
+              @if (b.fechaEntrega) { <span [class.vencida]="vencida(b)"><i class="bi bi-calendar-event"></i>{{ b.fechaEntrega | date: 'dd/MM' }}</span> }
+            </span>
+          </button>
+        } @empty {
+          <div class="vacio-tablero">
+            <i class="bi bi-bullseye"></i>
+            <p>{{ editable() ? 'Tu tablero está vacío. Crea tu primera burbuja.' : 'Este tablero no tiene burbujas.' }}</p>
+            @if (editable()) { <button class="btn btn-primary" (click)="nueva()">Nueva burbuja</button> }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel-lateral">
+    <div class="pestanas-chat" role="tablist">
+      <button role="tab" [class.activa]="pestana() === 'asistente'" [attr.aria-selected]="pestana() === 'asistente'" (click)="pestana.set('asistente')"><i class="bi bi-robot"></i> Asistente</button>
+      <button role="tab" [class.activa]="pestana() === 'mensajes'" [attr.aria-selected]="pestana() === 'mensajes'" (click)="pestana.set('mensajes')"><i class="bi bi-at"></i> Mensajes</button>
+    </div>
+    <div class="contenido-chat">
+      @if (pestana() === 'asistente') { <app-asistente [compacto]="true" /> } @else { <app-mensajes [compacto]="true" /> }
+    </div>
+  </aside>
+</div>
+
+@if (abierta(); as b) {
+  <div class="modal-capa" (click)="cerrar()">
+    <div class="modal-caja tarjeta-modal" role="dialog" aria-modal="true" aria-labelledby="tituloTarjeta" (click)="$event.stopPropagation()">
+      <header class="cab" [style.background]="editable() ? ed.color : b.color">
+        <h2 id="tituloTarjeta">{{ editable() ? 'Tarjeta' : b.titulo }}</h2>
+        <button class="btn-cerrar" (click)="cerrar()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+      </header>
+      <div class="cuerpo">
+        <p class="fechas">
+          <span><i class="bi bi-plus-circle"></i> Creada {{ b.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</span>
+          <span><i class="bi bi-pencil"></i> Versión {{ b.version }} · {{ b.actualizadoEn | date: 'dd/MM HH:mm' }}</span>
+          <span><i class="bi bi-person"></i> {{ b.autor }}</span>
+        </p>
+        @if (editable()) {
+          <div class="mb-3">
+            <label class="form-label" for="tTitulo">Nombre</label>
+            <input id="tTitulo" class="form-control" [(ngModel)]="ed.titulo" maxlength="80">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="tDesc">Descripción</label>
+            <textarea id="tDesc" class="form-control" rows="3" [(ngModel)]="ed.descripcion" maxlength="1000"></textarea>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label" for="tFecha">Fecha de entrega</label>
+              <input id="tFecha" type="date" class="form-control" [(ngModel)]="ed.fechaEntrega" [min]="b.creadoEn.slice(0, 10)">
+            </div>
+            <div class="col-sm-6">
+              <span class="form-label d-block">Color</span>
+              <div class="colores">
+                @for (c of colores; track c) {
+                  <button type="button" [style.background]="c" [class.sel]="ed.color === c" (click)="ed.color = c" [attr.aria-label]="'Color ' + c"></button>
+                }
+              </div>
+            </div>
+          </div>
+          <label class="form-label" for="tEtq">Etiquetas</label>
+          <div class="etiquetas mb-3">
+            @for (e of ed.etiquetas; track e) { <span class="chip">#{{ e }} <button type="button" (click)="quitarEtiqueta(e)" aria-label="Quitar etiqueta"><i class="bi bi-x"></i></button></span> }
+            <input id="tEtq" class="form-control form-control-sm" [(ngModel)]="ed.nuevaEtiqueta" (keydown.enter)="agregarEtiqueta($event)" placeholder="Escribe y pulsa Enter" maxlength="30">
+          </div>
+        } @else {
+          @if (b.descripcion) { <p>{{ b.descripcion }}</p> }
+          <p><i class="bi bi-calendar-event"></i> Entrega: {{ b.fechaEntrega ? (b.fechaEntrega | date: 'dd/MM/yyyy') : 'sin fecha' }}</p>
+          <div class="etiquetas mb-3">@for (e of b.etiquetas; track e) { <span class="chip">#{{ e }}</span> }</div>
+        }
+
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="form-label mb-0">Imágenes y videos ({{ b.adjuntos.length }}/6)</span>
+          @if (editable() && b.adjuntos.length < 6) {
+            <label class="btn btn-light btn-sm btn-icon mb-0" [class.disabled]="subiendo()">
+              @if (subiendo()) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi bi-upload"></i> } Subir
+              <input type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" (change)="subir($event)">
+            </label>
+          }
+        </div>
+        <div class="galeria">
+          @for (a of b.adjuntos; track a.id) {
+            <figure>
+              <app-adjunto-vista [adjunto]="a" />
+              <figcaption>{{ a.nombre }}
+                @if (editable()) { <button type="button" (click)="quitarAdjunto(a.id)" aria-label="Quitar archivo"><i class="bi bi-trash3"></i></button> }
+              </figcaption>
+            </figure>
+          } @empty { <p class="text-secondary small mb-0">Sin archivos. Imágenes hasta 5 MB, videos hasta 20 MB.</p> }
+        </div>
+      </div>
+      @if (editable()) {
+        <footer>
+          <button class="btn btn-outline-danger me-auto" (click)="eliminar()"><i class="bi bi-trash3"></i> Eliminar</button>
+          <button class="btn btn-light" (click)="cerrar()">Cancelar</button>
+          <button class="btn btn-primary" (click)="guardar()" [disabled]="guardando()">Guardar</button>
+        </footer>
+      }
+    </div>
+  </div>
+}

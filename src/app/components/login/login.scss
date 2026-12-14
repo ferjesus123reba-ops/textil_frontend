@@ -1,0 +1,35 @@
+:host { display: block; }
+.acceso { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: #fff; }
+.acceso-imagen {
+  position: relative; color: #fff; padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 10px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 10px),
+    linear-gradient(160deg, #24407a, #14244a);
+}
+.acceso-marca { display: flex; align-items: center; gap: 1rem;
+  .logo { width: 56px; height: 56px; border-radius: 14px; background: var(--rojo); display: grid; place-items: center; font-size: 1.6rem; }
+  strong { display: block; font-size: 1.15rem; } span { opacity: .8; font-size: .9rem; } }
+.acceso-lema { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 800; line-height: 1.15; max-width: 16ch; margin: 0 0 1.5rem;
+  border-left: 5px solid var(--rojo); padding-left: 1rem; }
+.beneficios { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; font-weight: 500;
+  i { margin-right: .6rem; color: #f6ad7b; } }
+.acceso-form { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 2rem 1.5rem; }
+form { width: 100%; max-width: 400px; }
+h1 { font-size: 1.8rem; margin-bottom: .25rem; }
+.sub { color: var(--gris); margin-bottom: 1.75rem; }
+.demo-titulo { margin: 1.75rem 0 .6rem; font-size: .82rem; font-weight: 600; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.demo-perfil {
+  text-align: left; border: 1px solid var(--linea); background: #fff; border-radius: .6rem; padding: .55rem .7rem;
+  border-left: 4px solid var(--azul); transition: background .15s;
+  strong { display: block; font-size: .85rem; } span { display: block; font-size: .8rem; } small { color: var(--gris); font-size: .72rem; }
+  &:hover { background: var(--azul-50); }
+  &[data-nivel='1'] { border-left-color: #7c3aed; } &[data-nivel='2'] { border-left-color: var(--rojo); }
+  &[data-nivel='3'] { border-left-color: var(--ambar); } &[data-nivel='4'] { border-left-color: var(--verde); }
+}
+.pie { color: var(--gris); font-size: .8rem; margin: 2rem 0 0; }
+@media (max-width: 860px) {
+  .acceso { grid-template-columns: 1fr; }
+  .acceso-imagen { min-height: 200px; padding: 1.5rem; .acceso-lema { font-size: 1.4rem; margin-top: 1.5rem; } .beneficios { display: none; } }
+}

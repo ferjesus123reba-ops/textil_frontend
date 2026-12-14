@@ -1,0 +1,104 @@
+<div class="acceso">
+  <section class="acceso-imagen">
+    <div class="acceso-marca">
+      <span class="logo"><i class="bi bi-person-plus"></i></span>
+      <div><strong>Textil del Valle</strong><span>Crear cuenta</span></div>
+    </div>
+    <div>
+      <p class="acceso-lema">Tu nivel en la pirámide define lo que ves.</p>
+      <ul class="beneficios">
+        <li><i class="bi bi-1-circle"></i>Datos personales y apodo</li>
+        <li><i class="bi bi-2-circle"></i>Correo y celular</li>
+        <li><i class="bi bi-3-circle"></i>Rol y contraseña</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="acceso-form">
+    <form (ngSubmit)="siguiente()" novalidate>
+      <h1>Crear cuenta</h1>
+      <p class="sub">Paso {{ paso() }} de 3 · {{ etapas[paso() - 1] }}</p>
+      <ol class="pasos" aria-label="Progreso del registro">
+        @for (et of etapas; track et; let i = $index) {
+          <li [class.hecho]="paso() > i + 1" [class.actual]="paso() === i + 1">{{ et }}</li>
+        }
+      </ol>
+      @if (error()) { <div class="alert alert-danger py-2 small" role="alert">{{ error() }}</div> }
+
+      @switch (paso()) {
+        @case (1) {
+          <div class="mb-3">
+            <label class="form-label" for="nombres">Nombres</label>
+            <input id="nombres" class="form-control" name="nombres" [(ngModel)]="d.nombres" autocomplete="given-name">
+            @if (intento() && e.nombres()) { <div class="invalido">{{ e.nombres() }}</div> }
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="apellidos">Apellidos</label>
+            <input id="apellidos" class="form-control" name="apellidos" [(ngModel)]="d.apellidos" autocomplete="family-name">
+            @if (intento() && e.apellidos()) { <div class="invalido">{{ e.apellidos() }}</div> }
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="apodo">Apodo</label>
+            <div class="input-group"><span class="input-group-text">&#64;</span>
+              <input id="apodo" class="form-control" name="apodo" [(ngModel)]="d.apodo" (input)="limpiarApodo($any($event.target))" maxlength="20" autocomplete="nickname" placeholder="juan.quispe"></div>
+            <div class="campo-ayuda">Tus compañeros te mencionarán en el chat como &#64;{{ d.apodo || 'apodo' }}</div>
+            @if (intento() && e.apodo()) { <div class="invalido">{{ e.apodo() }}</div> }
+          </div>
+        }
+        @case (2) {
+          <div class="mb-3">
+            <label class="form-label" for="email">Correo</label>
+            <input id="email" type="email" class="form-control" name="email" [(ngModel)]="d.email" autocomplete="email">
+            @if (intento() && e.email()) { <div class="invalido">{{ e.email() }}</div> }
+          </div>
+          <div class="mb-4">
+            <label class="form-label" for="celular">Número de celular</label>
+            <input id="celular" class="form-control" name="celular" [(ngModel)]="d.celular" inputmode="numeric" maxlength="9" placeholder="9XXXXXXXX" autocomplete="tel">
+            @if (intento() && e.celular()) { <div class="invalido">{{ e.celular() }}</div> }
+          </div>
+        }
+        @case (3) {
+          <label class="form-label">Rol en la organización</label>
+          <div class="roles mb-1" role="radiogroup">
+            @for (r of roles(); track r.id) {
+              <button type="button" class="rol" role="radio" [attr.aria-checked]="d.rolId === r.id" [class.sel]="d.rolId === r.id" (click)="d.rolId = r.id">
+                <span class="tri">N{{ r.nivel }}</span>
+                <span><strong>{{ r.nombre }}</strong>
+                  <small>{{ r.nivel <= 2 ? 'Requiere aprobación de Gerencia' : r.nivel === 3 ? 'Ve los tableros de operarios y la bandeja de derivaciones' : 'Base de la pirámide' }}</small></span>
+              </button>
+            }
+          </div>
+          @if (intento() && e.rol()) { <div class="invalido mb-2">{{ e.rol() }}</div> }
+          <div class="mb-3 mt-3">
+            <label class="form-label" for="area">Área o proceso</label>
+            <select id="area" class="form-select" name="area" [(ngModel)]="d.area">
+              <option value="">— Elegir —</option>
+              @for (a of areas; track a) { <option [value]="a">{{ a }}</option> }
+            </select>
+          </div>
+          <div class="row g-2 mb-4">
+            <div class="col-6">
+              <label class="form-label" for="pass">Contraseña</label>
+              <input id="pass" type="password" class="form-control" name="password" [(ngModel)]="d.password" autocomplete="new-password">
+            </div>
+            <div class="col-6">
+              <label class="form-label" for="conf">Confirmar</label>
+              <input id="conf" type="password" class="form-control" name="confirmar" [(ngModel)]="d.confirmar" autocomplete="new-password">
+            </div>
+            @if (intento() && (e.password() || e.confirmar())) { <div class="invalido">{{ e.password() || e.confirmar() }}</div> }
+          </div>
+        }
+      }
+
+      <div class="d-flex gap-2">
+        @if (paso() > 1) { <button type="button" class="btn btn-light btn-lg" (click)="atras()"><i class="bi bi-arrow-left"></i></button> }
+        <button type="submit" class="btn btn-primary btn-lg flex-grow-1" [disabled]="enviando()">
+          @if (enviando()) { <span class="spinner-border spinner-border-sm me-2"></span>Creando cuenta… }
+          @else { {{ paso() < 3 ? 'Siguiente' : 'Crear cuenta' }} }
+        </button>
+      </div>
+      <p class="text-center mt-3 small">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </form>
+    <p class="pie">© {{ anio }} Textil del Valle · Hackathon UAI 2026</p>
+  </section>
+</div>

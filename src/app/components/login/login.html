@@ -1,0 +1,65 @@
+<div class="acceso">
+  <section class="acceso-imagen">
+    <div class="acceso-marca">
+      <span class="logo"><i class="bi bi-chat-square-text"></i></span>
+      <div>
+        <strong>Textil del Valle</strong>
+        <span>Asistente de planta</span>
+      </div>
+    </div>
+    <div>
+      <p class="acceso-lema">Respuestas confiables, con su fuente, en segundos.</p>
+      <ul class="beneficios">
+        <li><i class="bi bi-journal-text"></i>Procedimientos operativos</li>
+        <li><i class="bi bi-box-seam"></i>Avance de pedidos</li>
+        <li><i class="bi bi-person-badge"></i>Responsable ante incidencias</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="acceso-form">
+    <form (ngSubmit)="iniciarSesion()" novalidate>
+      <h1>Iniciar sesión</h1>
+      <p class="sub">Asistente inteligente · datos simulados</p>
+
+      @if (error()) {
+        <div class="alert alert-danger py-2 small" role="alert">{{ error() }}</div>
+      }
+
+      <div class="mb-3">
+        <label class="form-label" for="usuario">Usuario o correo</label>
+        <input id="usuario" class="form-control form-control-lg" name="username" [(ngModel)]="username" autocomplete="username">
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="clave">Contraseña</label>
+        <div class="input-group">
+          <input id="clave" class="form-control form-control-lg" name="password" [(ngModel)]="password"
+                 [type]="verClave() ? 'text' : 'password'" autocomplete="current-password">
+          <button type="button" class="btn btn-outline-secondary" (click)="verClave.set(!verClave())"
+                  [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+            <i class="bi" [class.bi-eye]="!verClave()" [class.bi-eye-slash]="verClave()"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg w-100" [disabled]="cargando()">
+        @if (cargando()) { <span class="spinner-border spinner-border-sm me-2"></span>Verificando… } @else { Ingresar }
+      </button>
+
+      <p class="text-center mt-3 mb-0 small">¿Eres nuevo? <a routerLink="/registro">Crea tu cuenta en 3 pasos</a></p>
+
+      @if (demo().length) {
+        <p class="demo-titulo">Perfiles de prueba (un clic para entrar)</p>
+        <div class="demo-grid">
+          @for (u of demo(); track u.username) {
+            <button type="button" class="demo-perfil" [attr.data-nivel]="u.nivel" (click)="elegir(u)" [disabled]="cargando()">
+              <strong>{{ u.rolNombre }}</strong>
+              <span>{{ u.nombreCompleto }}</span>
+              <small>{{ u.area }}</small>
+            </button>
+          }
+        </div>
+      }
+    </form>
+    <p class="pie">© {{ anio }} Textil del Valle · Hackathon UAI 2026</p>
+  </section>
+</div>

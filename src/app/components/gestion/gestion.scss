@@ -1,0 +1,25 @@
+.busqueda { position: relative; min-width: 240px; i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--gris); } input { padding-left: 2.2rem; } }
+.pestanas { gap: .4rem; margin-bottom: 1rem; .nav-link { border: 1px solid var(--linea); background: #fff; color: var(--azul-900); &.active { background: var(--azul); border-color: var(--azul); color: #fff; } } }
+.md { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1rem; align-items: start; }
+.lista { max-height: calc(100vh - 15rem); overflow: auto; }
+.tabla { width: 100%; } tr { cursor: pointer; } tr.sel td { background: var(--azul-50) !important; }
+.codigo { white-space: nowrap; font-weight: 600; }
+.sub { font-size: .78rem; color: var(--gris); }
+.vacio { text-align: center; color: var(--gris); padding: 2.5rem 1rem !important; }
+.cargando { padding: 2rem; text-align: center; color: var(--gris); }
+.estado { font-size: .75rem; font-weight: 600; padding: .15rem .5rem; border-radius: 99px; background: var(--azul-50); color: var(--azul); white-space: nowrap;
+  &[data-estado='RETRASADO'] { background: var(--rojo-50); color: var(--rojo); } &[data-estado='TERMINADO'] { background: var(--verde-50); color: var(--verde); }
+  &[data-estado='PENDIENTE'] { background: #f1f2f5; color: var(--gris); } }
+.crit { font-size: .75rem; font-weight: 700; &[data-c='ALTA'] { color: var(--rojo); } &[data-c='MEDIA'] { color: var(--ambar); } &[data-c='BAJA'] { color: var(--verde); } }
+.formulario { position: sticky; top: 4.5rem; }
+.form-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; h2 { font-size: 1.15rem; margin: 0; } }
+.version { font-size: .78rem; color: var(--verde); background: var(--verde-50); padding: .15rem .55rem; border-radius: 99px; }
+.form-label { font-size: .85rem; font-weight: 600; margin-bottom: .2rem; }
+.ayuda { font-weight: 400; color: var(--gris); font-size: .78rem; }
+.acciones { display: flex; gap: .5rem; margin-top: 1rem; }
+.etapas { border-top: 1px solid var(--linea); margin-top: 1.2rem; padding-top: 1rem; h3 { font-size: 1rem; } }
+.etapa { display: grid; grid-template-columns: 8.5rem 1fr 3rem auto; align-items: center; gap: .6rem; padding: .3rem 0;
+  .nombre { font-size: .88rem; } .pct { font-variant-numeric: tabular-nums; font-size: .85rem; text-align: right; }
+  input[type=range] { accent-color: var(--azul); } &[data-estado='COMPLETADA'] .nombre { color: var(--verde); font-weight: 600; } }
+.resumen-pedido { font-size: .85rem; color: var(--gris); margin: .6rem 0 0; }
+@media (max-width: 991.98px) { .md { grid-template-columns: 1fr; } .formulario { position: static; } .lista { max-height: none; } }
